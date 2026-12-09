@@ -17,7 +17,7 @@ pipeline {
         SCANNER_HOME = tool 'sonar_scanner'
 
         // Tomcat configuration
-        TOMCAT_URL = 'http://3.106.136.199:8080'
+        TOMCAT_URL = 'http://15.135.68.114:8080'
         TOMCAT_CREDENTIAL_ID = 'tomcat_credentials'
     }
 
