@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -25,7 +26,6 @@ pipeline {
 
         stage('Clone Code') {
             steps {
-                // Checkout the branch configured in Jenkins SCM
                 checkout scm
             }
         }
@@ -34,9 +34,7 @@ pipeline {
             steps {
                 sh '''
                     echo "Starting Maven build"
-
                     mvn -Dmaven.test.failure.ignore=true clean install
-
                     echo "Checking build output"
                     ls -lh target/
                 '''
@@ -112,9 +110,7 @@ pipeline {
         stage('Deploy to Tomcat') {
             steps {
                 script {
-                    def warFiles = findFiles(
-                        glob: 'target/*.war'
-                    )
+                    def warFiles = findFiles(glob: 'target/*.war')
 
                     if (warFiles.length == 0) {
                         error 'WAR file not found. Tomcat deployment stopped.'
@@ -142,7 +138,7 @@ pipeline {
 
     post {
         success {
-            echo 'SUCCESS: Checkout, Maven build, SonarQube analysis, Nexus upload and Tomcat deployment completed.'
+            echo 'SUCCESS: Build, SonarQube, Nexus upload and Tomcat deployment completed.'
         }
 
         failure {
