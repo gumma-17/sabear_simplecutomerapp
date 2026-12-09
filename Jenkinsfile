@@ -18,31 +18,34 @@ pipeline {
 
         // Tomcat configuration
         TOMCAT_URL = "http://3.106.136.199:8080"
-        TOMCAT_CREDENTIAL_ID = "tomcat_credentilas"
+        TOMCAT_CREDENTIAL_ID = "tomcat_credentials"
     }
 
     stages {
 
-        // 1. Clone GitHub repository
+        // Stage 1: Clone GitHub repository
         stage("Clone Code") {
             steps {
                 git 'https://github.com/betawins/sabear_simplecutomerapp.git'
             }
         }
 
-        // 2. Maven build
+        // Stage 2: Build application using Maven
         stage("Maven Build") {
             steps {
                 sh '''
                     echo "Starting Maven build"
+
                     mvn clean package -Dmaven.test.failure.ignore=true
-                    echo "Checking WAR file"
+
+                    echo "Checking generated WAR file"
+
                     ls -lh target/*.war
                 '''
             }
         }
 
-        // 3. Publish artifact to Nexus
+        // Stage 3: Publish WAR to Nexus
         stage("Publish to Nexus") {
             steps {
                 script {
@@ -50,7 +53,7 @@ pipeline {
                     def pom = readMavenPom file: "pom.xml"
 
                     if (pom.packaging != "war") {
-                        error "Expected WAR packaging, found: ${pom.packaging}"
+                        error "Application packaging is not WAR: ${pom.packaging}"
                     }
 
                     def filesByGlob = findFiles(
@@ -93,12 +96,12 @@ pipeline {
                         ]
                     )
 
-                    echo "Artifact successfully uploaded to Nexus"
+                    echo "Successfully uploaded artifact to Nexus"
                 }
             }
         }
 
-        // 4. Deploy WAR to Tomcat
+        // Stage 4: Deploy WAR directly to Tomcat
         stage("Deploy to Tomcat") {
             steps {
                 script {
@@ -111,7 +114,7 @@ pipeline {
                         error "WAR file not found. Deployment aborted."
                     }
 
-                    echo "Deploying: ${warFile[0].path}"
+                    echo "Deploying WAR: ${warFile[0].path}"
 
                     deploy(
                         adapters: [
@@ -125,40 +128,25 @@ pipeline {
                         war: warFile[0].path
                     )
 
-                    echo "Successfully deployed WAR to Tomcat using deployer user"
+                    echo "WAR deployed successfully using deployer account"
                 }
             }
         }
     }
 
-    // 5. Slack notifications
+    // Pipeline result notifications (no separate Jenkins jobs)
     post {
+
         success {
-            echo "Pipeline completed successfully"
-
-            // Optional Slack notification.
-            // Configure the Slack plugin and credentials
-            // before uncommenting the following line.
-
-            // slackSend(
-            //     color: 'good',
-            //     message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
-            // )
+            echo "SUCCESS: GitHub checkout, Maven build, Nexus upload and Tomcat deployment completed."
         }
 
         failure {
-            echo "Pipeline failed"
-
-            // Uncomment after configuring Slack plugin.
-
-            // slackSend(
-            //     color: 'danger',
-            //     message: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
-            // )
+            echo "FAILURE: Pipeline execution failed. Check the stage logs."
         }
 
         always {
-            echo "Pipeline execution completed"
+            echo "Pipeline execution finished."
         }
     }
 }
